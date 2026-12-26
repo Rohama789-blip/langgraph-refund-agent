@@ -1,6 +1,6 @@
 """PostgreSQL-backed order and refund storage for serverless deployment."""
 import os
-from datetime import date, timedelta, datetime, timezone
+from datetime import date, timedelta
 
 import psycopg
 from psycopg.rows import dict_row
@@ -50,12 +50,13 @@ def seed_db():
                     today - timedelta(days=days),
                     "refunded" if refunded else "none"
                 ))
-            conn.executemany("""
-                INSERT INTO orders
-                (order_id, customer_id, product, amount, status, delivery_date, refund_status)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (order_id) DO NOTHING
-            """, rows)
+            with conn.cursor() as cur:
+                cur.executemany("""
+                    INSERT INTO orders
+                    (order_id, customer_id, product, amount, status, delivery_date, refund_status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (order_id) DO NOTHING
+                """, rows)
 
 
 def get_order(order_id: str):
