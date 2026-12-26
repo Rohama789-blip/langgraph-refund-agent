@@ -1,93 +1,100 @@
-"""CSV-backed demo order and refund storage (single-process use only)."""
-import csv
+"""PostgreSQL-backed order and refund storage for serverless deployment."""
 import os
-import threading
 from datetime import date, timedelta, datetime, timezone
-from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent / 'data'
-ORDERS = DATA_DIR / 'orders.csv'
-REFUNDS = DATA_DIR / 'refunds.csv'
-ORDER_FIELDS = ['order_id', 'customer_id', 'product', 'amount', 'status', 'delivery_date', 'refund_status']
-REFUND_FIELDS = ['order_id', 'request_id', 'amount', 'created_at']
-_LOCK = threading.RLock()
+import psycopg
+from psycopg.rows import dict_row
+
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 
-def _read(path):
-    if not path.exists():
-        return []
-    with path.open('r', newline='', encoding='utf-8') as f:
-        return list(csv.DictReader(f))
-
-
-def _write(path, rows, fields):
-    """Replace CSV via a temporary file to reduce risk of partial writes."""
-    temp = path.with_suffix('.tmp')
-    with temp.open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(temp, path)
+def _connect():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is required. Configure a PostgreSQL database (for example, Neon).")
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row)
 
 
 def seed_db():
-    """Create demo data on first launch; do not overwrite subsequent changes."""
-    with _LOCK:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        if not ORDERS.exists():
-            today = date.today()
+    """Create schema and seed demo orders once; preserve subsequent changes."""
+    today = date.today()
+    with _connect() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS orders (
+                order_id TEXT PRIMARY KEY,
+                customer_id TEXT NOT NULL,
+                product TEXT NOT NULL,
+                amount NUMERIC(12,2) NOT NULL,
+                status TEXT NOT NULL,
+                delivery_date DATE,
+                refund_status TEXT NOT NULL DEFAULT 'none'
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS refunds (
+                order_id TEXT PRIMARY KEY REFERENCES orders(order_id),
+                request_id TEXT NOT NULL,
+                amount NUMERIC(12,2) NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """)
+        count = conn.execute("SELECT COUNT(*) AS n FROM orders").fetchone()["n"]
+        if count == 0:
             rows = []
             for i in range(1, 21):
                 amount = [75, 120, 350, 40, 95][(i - 1) % 5]
                 days = 15 if i == 4 else 1 if i in (2, 3) else 3
                 refunded = i == 5
-                rows.append({
-                    'order_id': f'ORD-{1000+i}', 'customer_id': f'CUST-{100+i}',
-                    'product': 'Wireless Headphones', 'amount': amount,
-                    'status': 'refunded' if refunded else 'delivered',
-                    'delivery_date': (today - timedelta(days=days)).isoformat(),
-                    'refund_status': 'refunded' if refunded else 'none',
-                })
-            _write(ORDERS, rows, ORDER_FIELDS)
-        if not REFUNDS.exists():
-            _write(REFUNDS, [], REFUND_FIELDS)
-
-
-def _normalize(row):
-    if row is None:
-        return None
-    return {**row, 'amount': float(row['amount'])}
+                rows.append((
+                    f"ORD-{1000+i}", f"CUST-{100+i}", "Wireless Headphones",
+                    amount, "refunded" if refunded else "delivered",
+                    today - timedelta(days=days),
+                    "refunded" if refunded else "none"
+                ))
+            conn.executemany("""
+                INSERT INTO orders
+                (order_id, customer_id, product, amount, status, delivery_date, refund_status)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (order_id) DO NOTHING
+            """, rows)
 
 
 def get_order(order_id: str):
-    with _LOCK:
-        for row in _read(ORDERS):
-            if row['order_id'] == order_id:
-                return _normalize(row)
-    return None
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM orders WHERE order_id = %s", (order_id,)).fetchone()
+    if row is None:
+        return None
+    result = dict(row)
+    result["amount"] = float(result["amount"])
+    result["delivery_date"] = result["delivery_date"].isoformat() if result["delivery_date"] else None
+    return result
 
 
 def issue_refund(order_id: str, request_id: str):
-    """Demo only: idempotent in one Python process, not a payment transaction."""
-    with _LOCK:
-        orders = _read(ORDERS)
-        order = next((r for r in orders if r['order_id'] == order_id), None)
-        if order is None:
-            return {'success': False, 'reason': 'Order not found'}
-        if order['refund_status'] != 'none' or any(r['order_id'] == order_id for r in _read(REFUNDS)):
-            return {'success': False, 'reason': 'Order already refunded'}
-        if order['status'] != 'delivered':
-            return {'success': False, 'reason': 'Order is not delivered'}
-        amount = float(order['amount'])
-        # Record refund first; subsequent attempts are blocked by refund history.
-        refunds = _read(REFUNDS)
-        refunds.append({'order_id': order_id, 'request_id': request_id,
-                        'amount': amount, 'created_at': datetime.now(timezone.utc).isoformat()})
-        _write(REFUNDS, refunds, REFUND_FIELDS)
-        order['refund_status'] = 'refunded'
-        order['status'] = 'refunded'
-        _write(ORDERS, orders, ORDER_FIELDS)
-        return {'success': True, 'amount': amount, 'order_id': order_id,
-                'note': 'Recorded in CSV demo ledger; no real payment was sent'}
+    """Atomically record one demo refund per order; no real payment is made."""
+    with _connect() as conn:
+        with conn.transaction():
+            order = conn.execute(
+                "SELECT * FROM orders WHERE order_id = %s FOR UPDATE", (order_id,)
+            ).fetchone()
+            if order is None:
+                return {"success": False, "reason": "Order not found"}
+            existing = conn.execute(
+                "SELECT 1 FROM refunds WHERE order_id = %s", (order_id,)
+            ).fetchone()
+            if order["refund_status"] != "none" or existing:
+                return {"success": False, "reason": "Order already refunded"}
+            if order["status"] != "delivered":
+                return {"success": False, "reason": "Order is not delivered"}
+            amount = float(order["amount"])
+            conn.execute(
+                "INSERT INTO refunds (order_id, request_id, amount) VALUES (%s, %s, %s)",
+                (order_id, request_id, amount)
+            )
+            conn.execute(
+                "UPDATE orders SET refund_status = 'refunded', status = 'refunded' WHERE order_id = %s",
+                (order_id,)
+            )
+            return {
+                "success": True, "amount": amount, "order_id": order_id,
+                "note": "Recorded in PostgreSQL demo ledger; no real payment was sent"
+            }
