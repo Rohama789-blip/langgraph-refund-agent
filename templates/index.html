@@ -520,10 +520,119 @@
             .bubble { max-width: 90%; }
             .privacy-note { max-width: 150px; line-height: 1.7; }
         }
+
+        /* RefundFlow operations-console upgrade */
+        .app { padding-left: 252px; }
+        .app-nav { position: fixed; inset: 0 auto 0 0; width: 252px; padding: 26px 17px; background: #101d35; color: #d7e1f2; z-index: 20; display:flex; flex-direction:column; }
+        .app-nav .logo-wrap { padding: 0 8px 30px; border-bottom: 1px solid #263650; }
+        .app-nav .logo { color:#fff; font-size:20px; }
+        .app-nav .brand-caption { color:#92a3bd; }
+        .app-nav .logo-icon { background:linear-gradient(145deg,#4f83e8,#315fc0); box-shadow:none; }
+        .nav-label { color:#71839f; font-size:10px; font-weight:800; letter-spacing:1.5px; margin:28px 10px 12px; text-transform:uppercase; }
+        .nav-link { display:flex; align-items:center; gap:12px; padding:12px 13px; margin:3px 0; color:#aebbd0; text-decoration:none; border-radius:9px; font-size:12px; font-weight:600; transition:.18s; }
+        .nav-link i { width:17px; text-align:center; font-size:14px; }
+        .nav-link:hover,.nav-link.active { color:#fff; background:#243653; }
+        .nav-link.active { box-shadow:inset 3px 0 #76a2ff; }
+        .nav-bottom { margin-top:auto; padding:15px 11px 4px; border-top:1px solid #263650; color:#8294af; font-size:10px; line-height:1.8; }
+        .nav-bottom strong { color:#d8e4f7; display:block; font-size:11px; }
+        .topbar { padding:0 4.5%; height:70px; }
+        .topbar .logo-wrap { display:none; }
+        .main { max-width:1500px; padding:34px 4.5% 40px; }
+        .hero { align-items:center; margin-bottom:25px; }
+        .eyebrow { letter-spacing:1.6px; margin-bottom:9px; }
+        h1 { font-size:clamp(27px,3vw,35px); }
+        .hero p { margin-top:8px; max-width:650px; }
+        .powered { border-radius:9px; color:#536987; }
+        .dashboard-section { margin-bottom:23px; }
+        .section-heading { display:flex; align-items:end; justify-content:space-between; gap:15px; margin:0 0 13px; }
+        .section-heading h2 { font:800 16px Manrope,sans-serif; color:#202d43; }
+        .section-heading p { color:#8a96a9; font-size:11px; margin-top:4px; }
+        .refresh-btn { border:1px solid #e1e7f0; background:#fff; color:#52647d; border-radius:8px; padding:9px 12px; font-size:11px; font-weight:700; }
+        .refresh-btn:hover { background:#f5f8fc; }
+        .stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-bottom:0; }
+        .stat { padding:17px; border-radius:12px; box-shadow:0 3px 12px #263b5b08; min-width:0; }
+        .stat-icon { width:39px;height:39px;border-radius:11px;background:#edf3ff;color:#416fc4; }
+        .stat:nth-child(2) .stat-icon { background:#eaf8f1;color:#179568; }
+        .stat:nth-child(3) .stat-icon { background:#fff5e8;color:#c7832c; }
+        .stat:nth-child(4) .stat-icon { background:#f0edff;color:#7661c6; }
+        .stat-label { font-size:10px; letter-spacing:.2px; }
+        .stat-value { font-size:21px; color:#1c2c43; }
+        .stat-note { color:#98a3b3; font-size:10px; margin-top:4px; }
+        .ledger-panel { margin-bottom:23px; }
+        .ledger-head { display:flex; align-items:center; justify-content:space-between; padding:19px 22px; border-bottom:1px solid var(--border); }
+        .ledger-head h2 { font:800 14px Manrope,sans-serif; }
+        .ledger-head p { color:#929caf; font-size:10px; margin-top:5px; }
+        .ledger-table-wrap { overflow-x:auto; }
+        .ledger-table { width:100%; border-collapse:collapse; min-width:570px; }
+        .ledger-table th { text-align:left; padding:12px 20px; color:#8b97a9; font-size:9px; text-transform:uppercase; letter-spacing:.8px; background:#fafbfd; }
+        .ledger-table td { padding:14px 20px; border-top:1px solid #f0f2f6; color:#43536a; font-size:11px; }
+        .ledger-table td:first-child { color:#243752; font-weight:700; }
+        .status-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 8px; border-radius:20px; font-size:9px; font-weight:800; text-transform:capitalize; background:#eaf8f1; color:#16865d; }
+        .status-pill::before { content:""; width:5px;height:5px;border-radius:50%;background:currentColor; }
+        .empty-row { text-align:center; color:#98a3b3!important; padding:25px!important; }
+        .workspace { grid-template-columns:minmax(0,1fr) 285px; gap:17px; }
+        .panel { border-radius:13px; box-shadow:0 4px 18px #263b5b08; }
+        .panel-heading { padding:18px 21px; }
+        #messages { min-height:300px; max-height:390px; }
+        .composer textarea { min-height:90px; }
+        .send-btn { background:#315fba; box-shadow:none; border-radius:8px; }
+        .send-btn:hover { background:#254e9f; }
+        .review-box { border-color:#f1d69e; }
+        .help-card { background:linear-gradient(145deg,#18345c,#315fba); box-shadow:none; }
+        .sidebar .side-panel { padding:19px; }
+        footer { margin-left:0; }
+        @media(max-width:1050px) {
+            .app { padding-left:215px; }
+            .app-nav { width:215px; }
+            .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .workspace { grid-template-columns:minmax(0,1fr) 250px; }
+        }
+        @media(max-width:760px) {
+            .app { padding-left:0; padding-bottom:65px; }
+            .app-nav { inset:auto 0 0 0; width:100%; height:62px; padding:6px 10px; flex-direction:row; justify-content:space-around; align-items:center; }
+            .app-nav .logo-wrap,.app-nav .nav-label,.app-nav .nav-bottom { display:none; }
+            .nav-link { flex:1; justify-content:center; flex-direction:column; gap:4px; padding:7px 3px; margin:0; font-size:9px; }
+            .nav-link i { font-size:15px; }
+            .topbar { height:60px; padding:0 15px; }
+            .topbar .logo-wrap { display:flex; }
+            .topbar .logo-icon { width:34px;height:34px;font-size:15px; }
+            .topbar .logo { font-size:17px; }
+            .topbar .brand-caption { display:none; }
+            .main { padding:25px 14px 30px; }
+            .hero { align-items:flex-start; }
+            .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .stat { flex-direction:row; align-items:center; padding:13px 11px; gap:9px; }
+            .stat-value { font-size:17px; }
+            .workspace { grid-template-columns:1fr; }
+            .sidebar { grid-template-columns:1fr; }
+            .section-heading { align-items:center; }
+        }
+        @media(max-width:390px) {
+            .stats { grid-template-columns:1fr 1fr; }
+            .stat-icon { width:32px;height:32px; }
+            .stat-value { font-size:15px; }
+        }
+
     </style>
 </head>
 <body>
 <div class="app">
+
+    <aside class="app-nav" aria-label="Main navigation">
+        <div class="logo-wrap">
+            <div class="logo-icon"><i class="fa-solid fa-arrows-rotate"></i></div>
+            <div><div class="logo">Refund<span>Flow</span></div><span class="brand-caption">Operations Console</span></div>
+        </div>
+        <div class="nav-label">Workspace</div>
+        <a class="nav-link active" href="#overview"><i class="fa-solid fa-chart-pie"></i> Overview</a>
+        <a class="nav-link" href="#refund-ledger"><i class="fa-solid fa-receipt"></i> Refund ledger</a>
+        <a class="nav-link" href="#assistant"><i class="fa-solid fa-robot"></i> AI assistant</a>
+        <div class="nav-label">Platform</div>
+        <a class="nav-link" href="/docs" target="_blank" rel="noreferrer"><i class="fa-solid fa-code"></i> API reference</a>
+        <a class="nav-link" href="/health" target="_blank" rel="noreferrer"><i class="fa-solid fa-heart-pulse"></i> System health</a>
+        <div class="nav-bottom"><strong><i class="fa-solid fa-shield-halved"></i> Demo environment</strong>PostgreSQL · LangGraph<br>Refunds are ledger simulations only.</div>
+    </aside>
+
     <header class="topbar">
         <div class="logo-wrap">
             <div class="logo-icon"><i class="fa-solid fa-headset"></i></div>
@@ -539,7 +648,7 @@
         </div>
     </header>
 
-    <main class="main">
+    <main class="main" id="overview">
         <section class="hero">
             <div>
                 <div class="eyebrow">CUSTOMER EXPERIENCE · REIMAGINED</div>
@@ -549,31 +658,29 @@
             <div class="powered"><i class="fa-solid fa-wand-magic-sparkles"></i> Powered by LangGraph AI</div>
         </section>
 
-        <section class="stats">
-            <div class="stat">
-                <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
-                <div>
-                    <div class="stat-label">Support experience</div>
-                    <div class="stat-value">AI Assisted</div>
-                </div>
+
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div><h2>Operations overview</h2><p>Live metrics from your PostgreSQL demo ledger</p></div>
+                <button class="refresh-btn" id="refresh-dashboard" type="button"><i class="fa-solid fa-rotate"></i> Refresh data</button>
             </div>
-            <div class="stat">
-                <div class="stat-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                <div>
-                    <div class="stat-label">Review process</div>
-                    <div class="stat-value">Human Oversight</div>
-                </div>
-            </div>
-            <div class="stat">
-                <div class="stat-icon"><i class="fa-solid fa-comments"></i></div>
-                <div>
-                    <div class="stat-label">Support channel</div>
-                    <div class="stat-value">Live Chat UI</div>
-                </div>
+            <div class="stats">
+                <div class="stat"><div class="stat-icon"><i class="fa-solid fa-boxes-stacked"></i></div><div><div class="stat-label">Total orders</div><div class="stat-value" id="metric-orders">—</div><div class="stat-note">Orders in database</div></div></div>
+                <div class="stat"><div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div><div><div class="stat-label">Refunds recorded</div><div class="stat-value" id="metric-refunds">—</div><div class="stat-note">Completed ledger entries</div></div></div>
+                <div class="stat"><div class="stat-icon"><i class="fa-solid fa-wallet"></i></div><div><div class="stat-label">Refund value</div><div class="stat-value" id="metric-value">—</div><div class="stat-note">Demo ledger total</div></div></div>
+                <div class="stat"><div class="stat-icon"><i class="fa-solid fa-clock"></i></div><div><div class="stat-label">Eligible orders</div><div class="stat-value" id="metric-eligible">—</div><div class="stat-note">Delivered within 7 days</div></div></div>
             </div>
         </section>
-
-        <section class="workspace">
+        <section class="panel ledger-panel" id="refund-ledger">
+            <div class="ledger-head"><div><h2>Recent refund activity</h2><p>Latest transactions recorded in PostgreSQL</p></div><span class="status-pill">Live ledger</span></div>
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <thead><tr><th>Order</th><th>Product</th><th>Amount</th><th>Recorded</th><th>Status</th></tr></thead>
+                    <tbody id="refund-rows"><tr><td colspan="5" class="empty-row">Loading refund activity…</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="workspace" id="assistant">
             <div class="panel">
                 <div class="panel-heading">
                     <div class="heading-left">
@@ -843,6 +950,49 @@ I'm here to help with your refund requests, order issues, and billing questions.
             buttons.forEach(button => button.disabled = false);
         }
     }
+
+    const money = value => new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"}).format(Number(value || 0));
+    async function refreshDashboard() {
+        const refresh = document.getElementById("refresh-dashboard");
+        const body = document.getElementById("refund-rows");
+        if (refresh) { refresh.disabled = true; refresh.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating'; }
+        try {
+            const response = await fetch("/api/dashboard", {headers:{"Accept":"application/json"}});
+            if (!response.ok) throw new Error("Dashboard data is unavailable.");
+            const data = await response.json();
+            document.getElementById("metric-orders").textContent = data.total_orders;
+            document.getElementById("metric-refunds").textContent = data.refunds_recorded;
+            document.getElementById("metric-value").textContent = money(data.refund_value);
+            document.getElementById("metric-eligible").textContent = data.eligible_orders;
+            body.innerHTML = "";
+            if (!data.recent_refunds.length) {
+                body.innerHTML = '<tr><td colspan="5" class="empty-row">No refund transactions recorded yet.</td></tr>';
+            } else {
+                data.recent_refunds.forEach(item => {
+                    const tr = document.createElement("tr");
+                    [item.order_id,item.product,money(item.amount),item.created_at].forEach(value => {
+                        const td=document.createElement("td"); td.textContent=value; tr.appendChild(td);
+                    });
+                    const status=document.createElement("td");
+                    status.innerHTML='<span class="status-pill">Recorded</span>';
+                    tr.appendChild(status); body.appendChild(tr);
+                });
+            }
+        } catch (error) {
+            body.innerHTML = '<tr><td colspan="5" class="empty-row">Could not load live data. Use refresh to try again.</td></tr>';
+        } finally {
+            if (refresh) { refresh.disabled = false; refresh.innerHTML = '<i class="fa-solid fa-rotate"></i> Refresh data'; }
+        }
+    }
+    document.getElementById("refresh-dashboard").addEventListener("click", refreshDashboard);
+    document.querySelectorAll('.app-nav .nav-link[href^="#"]').forEach(link => {
+        link.addEventListener("click", () => {
+            document.querySelectorAll(".app-nav .nav-link").forEach(item => item.classList.remove("active"));
+            link.classList.add("active");
+        });
+    });
+    refreshDashboard();
+
 </script>
 </body>
 </html>
