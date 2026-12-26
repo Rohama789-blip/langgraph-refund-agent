@@ -110,6 +110,36 @@ def review(thread_id: str, body: ReviewRequest):
     return format_result(graph, thread_id, result)
 
 
+@app.get("/api/dashboard")
+def dashboard():
+    with app.state.pool.connection() as conn:
+        summary = conn.execute("""
+            SELECT
+                (SELECT COUNT(*) FROM orders) AS total_orders,
+                (SELECT COUNT(*) FROM refunds) AS refunds_recorded,
+                (SELECT COALESCE(SUM(amount), 0) FROM refunds) AS refund_value,
+                (SELECT COUNT(*) FROM orders
+                 WHERE status = 'delivered' AND refund_status = 'none'
+                   AND delivery_date BETWEEN CURRENT_DATE - 7 AND CURRENT_DATE) AS eligible_orders
+        """).fetchone()
+        recent = conn.execute("""
+            SELECT r.order_id, o.product, r.amount,
+                   to_char(r.created_at AT TIME ZONE 'UTC', 'Mon DD, YYYY HH24:MI') || ' UTC' AS created_at
+            FROM refunds r JOIN orders o ON o.order_id = r.order_id
+            ORDER BY r.created_at DESC LIMIT 8
+        """).fetchall()
+    return {
+        "total_orders": int(summary[0]),
+        "refunds_recorded": int(summary[1]),
+        "refund_value": float(summary[2]),
+        "eligible_orders": int(summary[3]),
+        "recent_refunds": [
+            {"order_id": row[0], "product": row[1], "amount": float(row[2]), "created_at": row[3]}
+            for row in recent
+        ],
+    }
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "storage": "postgresql", "workflow": "langgraph"}
