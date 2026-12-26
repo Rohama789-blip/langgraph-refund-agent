@@ -5,7 +5,7 @@ from schemas import Classification
 
 
 def llm():
-    return ChatGroq(model=os.getenv('GROQ_MODEL', 'openai/gpt-oss-120b'), temperature=0)
+    return ChatGroq(model=os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b'), temperature=0)
 
 
 def classify(message: str) -> dict:
