@@ -1,48 +1,167 @@
-# LangGraph Customer Support & Refund Agent — CSV Edition
+# LangGraph Refund Agent
 
-Uses **Groq + LangGraph + FastAPI**, with `data/orders.csv` for orders and `data/refunds.csv` for a demo refund ledger. **No SQLite.**
+An AI-powered customer-support and refund workflow demo built with **LangGraph, FastAPI, Groq, and PostgreSQL**. It classifies support requests, looks up demo orders, applies refund rules, and pauses for human approval when required.
 
-## Windows PowerShell setup
+## Live deployment
 
-```powershell
-py -3.11 -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
+Deployment URL will be added after the Vercel deployment is configured.
+
+## Features
+
+- Intent classification for refund, tracking, cancellation, complaint, and general support requests.
+- Order lookup and rule-based refund eligibility checks.
+- Human-in-the-loop approval for higher-value refunds.
+- Persistent LangGraph checkpoints in PostgreSQL, so approval workflows can resume across serverless requests and restarts.
+- Transactional PostgreSQL order and refund ledger with one-refund-per-order protection.
+- FastAPI endpoints and interactive Swagger documentation.
+- Responsive customer-support chat interface.
+
+> This is an educational demo. Refunds are recorded in a local demo ledger only; no real payment or money transfer is performed.
+
+## Workflow
+
+1. Customer submits a support message and a unique thread ID.
+2. LangGraph classifies the request using the configured Groq model.
+3. Relevant order data is retrieved from PostgreSQL.
+4. Refund policy checks delivery status, refund history, delivery window, and amount.
+5. Higher-value eligible refunds pause for a human decision.
+6. The workflow resumes using its PostgreSQL checkpoint and records an approved demo refund transactionally.
+7. The assistant returns a customer-friendly response.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| API | FastAPI |
+| Agent orchestration | LangGraph |
+| LLM | Groq via LangChain Groq |
+| Persistent workflow state | LangGraph PostgresSaver |
+| Data storage | PostgreSQL |
+| Frontend | HTML, CSS, JavaScript |
+| Deployment | Vercel |
+
+## Project structure
+
+```text
+langgraph-refund-agent/
+├── api/
+│   └── index.py
+├── templates/
+│   └── index.html
+├── static/
+│   ├── style.css
+│   └── script.js
+├── agents.py
+├── database.py
+├── graph.py
+├── main.py
+├── schemas.py
+├── tools.py
+├── requirements.txt
+├── vercel.json
+└── README.md
 ```
 
-Edit `.env` and set `GROQ_API_KEY`. Run:
+## Run locally
 
-```powershell
+### 1. Clone and install
+
+```bash
+git clone https://github.com/Rohama789-blip/langgraph-refund-agent.git
+cd langgraph-refund-agent
+python -m venv .venv
+```
+
+Activate the virtual environment, then install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the project root:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
+DATABASE_URL=your_postgresql_connection_string
+```
+
+A PostgreSQL database is required. For hosted deployments, use a managed PostgreSQL provider such as Neon and enable SSL in its connection string.
+
+### 3. Start the application
+
+```bash
 uvicorn main:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs.
+Open http://127.0.0.1:8000. API documentation is available at http://127.0.0.1:8000/docs.
 
-## Examples
+## API examples
 
-POST `/support`:
+Start a support request:
 
-```json
-{"thread_id":"demo-1","message":"Please refund ORD-1002"}
+```http
+POST /support
+Content-Type: application/json
+
+{
+  "thread_id": "demo-session-001",
+  "message": "Please refund ORD-1002"
+}
 ```
 
-`ORD-1002` costs $120 and triggers human approval. Resume by POSTing to `/review/demo-1`:
+If the request requires human approval, the response includes `status: "awaiting_approval"` and an interrupt payload. Resume it:
 
-```json
-{"approved":true}
+```http
+POST /review/demo-session-001
+Content-Type: application/json
+
+{
+  "approved": true
+}
 ```
 
-Other scenarios: `ORD-1001` ($75, auto-approved); `ORD-1003` ($350, human review); `ORD-1004` (expired refund window); `ORD-1005` (already refunded). Use a new `thread_id` per request.
+Use a new unique thread ID for every new support request.
 
-## Data files
+## Demo order scenarios
 
-On first server startup, the project automatically creates 20 demo orders in `data/orders.csv` and an empty `data/refunds.csv`. Subsequent startups preserve edits and refunds. To reset, stop the server, delete the two CSV files, and restart.
+The application seeds 20 demo orders on first startup. Example IDs include:
 
-## Important limitations
+| Order | Example scenario |
+|---|---|
+| ORD-1001 | Lower-value eligible refund |
+| ORD-1002 | Eligible refund requiring human approval |
+| ORD-1003 | Higher-value refund requiring human approval |
+| ORD-1004 | Outside the seven-day refund window |
+| ORD-1005 | Already refunded |
 
-- LangGraph uses `InMemorySaver` for checkpoints: **pending approvals are lost on server restart**. CSV data remains.
-- CSV writes are protected by a Python thread lock only within a single process. Run one server worker; do not edit the CSV while the server is running.
-- CSV storage is educational and is **not transactional** across multiple files. A crash between writing the refund ledger and updating the order may leave inconsistent records, though the ledger helps block duplicate refunds.
-- The demo only records refunds locally. No real payments are made.
-- The review endpoint has no authentication; add it before any deployment.
+## Deploy to Vercel
+
+1. Import this repository into Vercel.
+2. Add `GROQ_API_KEY` and `DATABASE_URL` as environment variables for Production.
+3. Optionally set `GROQ_MODEL` to `openai/gpt-oss-20b`.
+4. Deploy the `main` branch.
+5. Verify the home page, `/health`, and `/docs`.
+
+The project uses PostgreSQL for both business data and LangGraph checkpoints; it does not rely on ephemeral serverless filesystem storage.
+
+## Environment variables
+
+| Variable | Required | Description |
+|---|---:|---|
+| `GROQ_API_KEY` | Yes | Groq API authentication |
+| `GROQ_MODEL` | No | Groq model name; defaults to `openai/gpt-oss-20b` |
+| `DATABASE_URL` | Yes | PostgreSQL connection URI with SSL for hosted databases |
+
+## Security notes
+
+- Keep API keys and database credentials in environment variables.
+- Never commit a real `.env` file.
+- The demo review endpoint does not implement user authentication. Add authentication and authorization before exposing it to real customers.
+- This project is not a payment processor and must not be used to issue real refunds.
+
+## License
+
+Add a license file if you plan to distribute this project under a specific open-source license.
