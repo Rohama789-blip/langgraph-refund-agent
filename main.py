@@ -3,6 +3,7 @@ import uuid
 from pathlib import Path
 from contextlib import asynccontextmanager
 
+import psycopg
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -19,26 +20,41 @@ from schemas import CustomerRequest, ReviewRequest
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+# Serialize schema/checkpoint migrations across simultaneous serverless cold starts.
+DB_STARTUP_LOCK_ID = 731904261
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if not os.getenv("GROQ_API_KEY"):
         raise RuntimeError("Set GROQ_API_KEY in the deployment environment.")
-    if not os.getenv("DATABASE_URL"):
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
         raise RuntimeError("Set DATABASE_URL to a PostgreSQL connection string.")
 
-    seed_db()
     pool = ConnectionPool(
-        conninfo=os.environ["DATABASE_URL"],
+        conninfo=database_url,
         min_size=1,
         max_size=5,
         kwargs={"autocommit": True, "prepare_threshold": 0},
         open=False,
     )
     pool.open()
+
     try:
-        checkpointer = PostgresSaver(pool)
-        checkpointer.setup()
+        # A session-level advisory lock is shared by all Vercel function instances.
+        # Keep it on one connection while schema and LangGraph migrations run.
+        with psycopg.connect(database_url, autocommit=True) as lock_conn:
+            lock_conn.execute("SELECT pg_advisory_lock(%s)", (DB_STARTUP_LOCK_ID,))
+            try:
+                seed_db()
+                checkpointer = PostgresSaver(pool)
+                checkpointer.setup()
+            finally:
+                lock_conn.execute(
+                    "SELECT pg_advisory_unlock(%s)", (DB_STARTUP_LOCK_ID,)
+                )
+
         app.state.graph = build_graph(checkpointer)
         app.state.pool = pool
         yield
